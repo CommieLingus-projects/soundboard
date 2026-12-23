@@ -1,19 +1,43 @@
-# Baut die Windows-Installer automatisch, sobald ein Versions-Tag (z. B. v1.2.0)
-# hochgeladen wird, und veröffentlicht sie als GitHub-Release.
+# Baut den Windows-Installer und veröffentlicht ihn als GitHub-Release,
+# sobald auf "main" eine NEUE Versionsnummer in package.json steht.
+# (Gibt es das Release zu dieser Version schon, passiert nichts.)
 # Das Soundboard holt sich Updates von dort – aber nur, wenn jemand
 # in der App auf „Nach Updates suchen“ klickt.
 name: Release
 
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+    paths: ['package.json', '.github/workflows/release.yml']
   workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      release: ${{ steps.version.outputs.release }}
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(node -p "require('./package.json').version")
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          if gh release view "v$V" > /dev/null 2>&1; then
+            echo "Release v$V gibt es schon – nichts zu tun."
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          fi
+
   build:
+    needs: check
+    if: needs.check.outputs.release == 'true'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4

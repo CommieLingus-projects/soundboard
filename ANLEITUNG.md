@@ -46,14 +46,11 @@ Sounds ────────────────────────�
 Der Code liegt in einem GitHub-Repository. Neue Versionen entstehen so:
 
 1. In `package.json` die `"version"` erhöhen, z. B. auf `1.2.1`.
-2. Änderungen hochladen und einen passenden Tag setzen:
-   ```
-   git commit -am "Version 1.2.1"
-   git tag v1.2.1
-   git push --follow-tags
-   ```
-3. GitHub baut den Installer automatisch auf einem Windows-Rechner in der Cloud
-   (Tab **Actions**, dauert ca. 5–10 Minuten) und veröffentlicht ihn unter **Releases**.
+2. Die Änderung auf den Branch `main` hochladen (`git commit -am "Version 1.2.1"` und `git push`).
+   Wenn Claude die Änderungen macht, erledigt Claude das.
+3. GitHub merkt die neue Versionsnummer, baut den Installer automatisch auf einem Windows-Rechner
+   in der Cloud (Tab **Actions**, dauert ca. 5–10 Minuten) und veröffentlicht ihn unter **Releases**.
+   Änderungen ohne neue Versionsnummer lösen kein Release aus.
 4. Du und deine Freunde klickt im Soundboard links unten auf **„Nach Updates suchen“**.
 
 Das Soundboard sucht **nie von selbst** nach Updates – nur wenn jemand auf den Button klickt.
