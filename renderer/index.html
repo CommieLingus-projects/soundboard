@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; media-src 'self' blob:; img-src 'self' data:; connect-src 'self'">
+  <title>Soundboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <aside id="sidebar">
+    <h1>🎛️ Soundboard</h1>
+
+    <section>
+      <h2>Geräte</h2>
+      <label>Mikrofon
+        <select id="micSelect"></select>
+      </label>
+      <label>Call-Ausgang <small>(→ „CABLE Input“)</small>
+        <select id="callSelect"></select>
+      </label>
+      <label>Kopfhörer <small>(zum Mithören)</small>
+        <select id="monitorSelect"></select>
+      </label>
+      <div id="warnings"></div>
+    </section>
+
+    <section>
+      <h2>Mikrofon</h2>
+      <div class="meter"><div id="micMeter"></div></div>
+      <label class="row">Lautstärke <output id="micVolumeOut"></output></label>
+      <input type="range" id="micVolume" min="0" max="2" step="0.01">
+      <label class="check"><input type="checkbox" id="micMuted"> Mikrofon stumm</label>
+      <label>Rauschunterdrückung
+        <select id="noise">
+          <option value="rnnoise">Stark (KI / RNNoise)</option>
+          <option value="standard">Standard</option>
+          <option value="off">Aus</option>
+        </select>
+      </label>
+    </section>
+
+    <section>
+      <h2>Sounds</h2>
+      <label class="row">Lautstärke im Call <output id="soundsVolumeOut"></output></label>
+      <input type="range" id="soundsVolume" min="0" max="1.5" step="0.01">
+      <label class="check"><input type="checkbox" id="monitorEnabled"> Selbst mithören</label>
+      <label class="row">Mithör-Lautstärke <output id="monitorVolumeOut"></output></label>
+      <input type="range" id="monitorVolume" min="0" max="1.5" step="0.01">
+      <label class="check"><input type="checkbox" id="duckEnabled"> Ducking (Mikro leiser bei Sound)</label>
+      <label class="row">Mikro während Sound <output id="duckLevelOut"></output></label>
+      <input type="range" id="duckLevel" min="0" max="1" step="0.01">
+    </section>
+
+    <section>
+      <h2>Aufnahme & Replay</h2>
+      <label class="check"><input type="checkbox" id="replayEnabled"> Replay-Puffer aktiv</label>
+      <label>Länge
+        <select id="replaySeconds">
+          <option value="15">letzte 15 Sekunden</option>
+          <option value="30">letzte 30 Sekunden</option>
+          <option value="60">letzte 60 Sekunden</option>
+        </select>
+      </label>
+      <label class="row">Hotkey „Replay speichern“ <button id="replayHotkeyBtn" class="hotkey">⌨ –</button></label>
+      <small class="hint">Nimmt nur PC-Sound auf (Videos, Spiele). Mitspieler im Call bitte nicht ohne deren Zustimmung aufnehmen.</small>
+    </section>
+
+    <section>
+      <h2>Call-Ausgang</h2>
+      <div class="meter"><div id="outMeter"></div></div>
+      <small class="hint">Das hören die anderen im Call.</small>
+    </section>
+
+    <section>
+      <h2>Programm</h2>
+      <div class="row-flex">
+        <span id="appVersion" class="hint"></span>
+        <button id="updateBtn">Nach Updates suchen</button>
+      </div>
+      <p id="updateStatus" class="hint"></p>
+    </section>
+  </aside>
+
+  <main id="main">
+    <div id="toolbar">
+      <button id="addBtn" class="primary">＋ Dateien</button>
+      <button id="recordBtn" title="Nimmt alles auf, was gerade am PC zu hören ist">⏺ Aufnehmen</button>
+      <button id="linkBtn" title="Sound aus einem Link laden (oder einfach Strg+V)">🔗 Link</button>
+      <button id="replayBtn" title="Die letzten Sekunden PC-Sound im Editor öffnen">⟲ Replay</button>
+      <button id="packBtn" title="Sounds als Paket exportieren oder ein Paket importieren">📦 Teilen</button>
+      <span class="sep"></span>
+      <button id="stopAllBtn">■ Alle stoppen</button>
+      <button id="stopHotkeyBtn" class="hotkey" title="Globaler Hotkey für ‚Alle stoppen‘">⌨ –</button>
+      <span class="spacer"></span>
+      <small class="hint">Dateien reinziehen · Links mit Strg+V</small>
+    </div>
+    <div id="grid"></div>
+    <div id="empty">
+      <p>Noch keine Sounds.</p>
+      <p>Zieh MP3-/WAV-Dateien hierher oder klick auf „Sounds hinzufügen“.</p>
+    </div>
+    <div id="dropOverlay">Loslassen zum Hinzufügen</div>
+  </main>
+
+  <div id="hotkeyDialog" hidden>
+    <div class="dialog">
+      <h3>Hotkey drücken …</h3>
+      <p>Drück die gewünschte Taste bzw. Kombination (z. B. <kbd>Strg</kbd>+<kbd>Alt</kbd>+<kbd>1</kbd> oder eine Ziffernblock-Taste).</p>
+      <p><kbd>Esc</kbd> = abbrechen · <kbd>Entf</kbd> = Hotkey entfernen</p>
+    </div>
+  </div>
+
+  <div id="linkDialog" class="overlay" hidden>
+    <div class="dialog">
+      <h3>🔗 Sound aus Link laden</h3>
+      <p>Link zu einer Audiodatei (.mp3, .wav …) oder einer Seite mit einem Sound darauf.</p>
+      <input id="linkInput" type="url" placeholder="https://…" spellcheck="false">
+      <p id="linkStatus" class="hint"></p>
+      <div class="dialog-buttons">
+        <button id="linkCancel">Abbrechen</button>
+        <button id="linkLoad" class="primary">Laden</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="editor" class="overlay" hidden>
+    <div class="editor-box">
+      <header class="ed-head">
+        <input id="edName" spellcheck="false" title="Name des Sounds">
+        <select id="edPreset" title="Fertige Effekt-Kombinationen"></select>
+        <button id="edClose" title="Schließen">✕</button>
+      </header>
+      <canvas id="edWave" title="Ziehen = Bereich auswählen · Ränder ziehen = Start/Ende verschieben"></canvas>
+      <div class="ed-bar">
+        <button id="edPlay" class="primary" title="Bearbeitete Version anhören (Leertaste)">▶ Anhören</button>
+        <button id="edPlayOrig" title="Original-Auswahl ohne Effekte anhören">▶ Original</button>
+        <button id="edStop">■</button>
+        <span class="sep"></span>
+        <button id="edTrim" title="Stille am Anfang und Ende entfernen">✂ Stille entfernen</button>
+        <button id="edZoom" title="Auf die Auswahl zoomen">🔍 Zoom</button>
+        <label class="check inline"><input type="checkbox" id="edNormalize"> Lautstärke angleichen</label>
+        <span class="spacer"></span>
+        <small id="edTimes" class="hint"></small>
+      </div>
+      <div id="edKnobs"></div>
+      <footer class="ed-foot">
+        <button id="edReset">↺ Effekte zurücksetzen</button>
+        <small id="edStatus" class="hint"></small>
+        <span class="spacer"></span>
+        <button id="edCancel">Abbrechen</button>
+        <button id="edSave" class="primary">💾 Speichern</button>
+      </footer>
+    </div>
+  </div>
+
+  <div id="packDialog" class="overlay" hidden>
+    <div class="dialog">
+      <h3>📦 Sounds teilen</h3>
+      <p class="hint">Wähle die Sounds aus, die du teilen willst. Es entsteht eine <b>.soundpack</b>-Datei, die du z. B. per Discord verschicken kannst.
+        Namen, Lautstärke und Effekte kommen mit – Hotkeys nicht.</p>
+      <label class="check"><input type="checkbox" id="packAll"> Alle auswählen</label>
+      <div id="packList"></div>
+      <p id="packStatus" class="hint"></p>
+      <div class="dialog-buttons">
+        <button id="packImport">📥 Paket importieren …</button>
+        <span class="spacer"></span>
+        <button id="packCancel">Schließen</button>
+        <button id="packExport" class="primary">Exportieren</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <template id="padTemplate">
+    <div class="pad">
+      <button class="play" title="Abspielen (nochmal klicken = stoppen)"><span class="icon">▶</span></button>
+      <input class="name" spellcheck="false">
+      <div class="controls">
+        <input type="range" class="volume" min="0" max="1.5" step="0.01" title="Lautstärke">
+        <button class="hotkey" title="Hotkey festlegen">⌨ –</button>
+        <button class="edit" title="Im Editor bearbeiten">✎</button>
+        <button class="delete" title="Sound entfernen">✕</button>
+      </div>
+    </div>
+  </template>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+# Baut die Windows-Installer automatisch, sobald ein Versions-Tag (z. B. v1.2.0)
+# hochgeladen wird, und veröffentlicht sie als GitHub-Release.
+# Das Soundboard holt sich Updates von dort – aber nur, wenn jemand
+# in der App auf „Nach Updates suchen“ klickt.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
