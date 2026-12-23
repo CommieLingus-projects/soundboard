@@ -1,7 +1,7 @@
 {
   "name": "soundboard",
   "productName": "Soundboard",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Lokales Soundboard, das Mikrofon und Sounds für Discord/Zoom mischt",
   "author": "Soundboard",
   "license": "MIT",

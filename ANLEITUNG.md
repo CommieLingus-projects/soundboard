@@ -54,7 +54,7 @@ Der Code liegt in einem GitHub-Repository. Neue Versionen entstehen so:
 4. Du und deine Freunde klickt im Soundboard links unten auf **„Nach Updates suchen“**.
 
 Das Soundboard sucht **nie von selbst** nach Updates – nur wenn jemand auf den Button klickt.
-Wer noch Version 1.1.x hat, muss die 1.2.0 **einmal** von Hand installieren (Download unter Releases).
+Wer noch Version 1.1.x hat, muss die 1.2 **einmal** von Hand installieren (Download unter Releases).
 Danach geht es per Button.
 
 ## Update von einer älteren Version (ohne GitHub)
